@@ -445,8 +445,18 @@ impl WindowsPlatform {
             .name("VSyncProvider".to_owned())
             .spawn(move || {
                 let vsync_provider = VSyncProvider::new();
+                // HimekoGit: whether any window was presentable at the last tick. While none is
+                // (all minimized, hidden or cloaked) nothing is drawn, so the thread ticks slowly
+                // and only watches for one to come back, rather than every frame.
+                let mut any_presentable = true;
                 loop {
-                    let signal_source = vsync_provider.wait_for_vsync();
+                    let signal_source = if any_presentable {
+                        vsync_provider.wait_for_vsync()
+                    } else {
+                        std::thread::sleep(IDLE_TICK);
+                        FrameRequestSource::LocalSchedule
+                    };
+                    any_presentable = false;
                     let signal_at = PlatformFrameSignal::capture(scheduler::Instant::now);
                     if stop.load(Ordering::Acquire) {
                         break;
@@ -468,6 +478,7 @@ impl WindowsPlatform {
                     };
                     for hwnd in all_windows.read().iter() {
                         let presentable = is_window_presentable(hwnd.as_raw());
+                        any_presentable |= presentable;
                         if hwnd.presentable.swap(presentable, Ordering::Relaxed) != presentable {
                             unsafe {
                                 PostMessageW(
@@ -488,10 +499,14 @@ impl WindowsPlatform {
                                 hwnd.frame_signal.take();
                             }
                         }
-                        unsafe {
-                            RedrawWindow(Some(hwnd.as_raw()), None, None, RDW_INVALIDATE)
-                                .ok()
-                                .log_err();
+                        // HimekoGit: a window that cannot show a frame is not woken to draw one;
+                        // the first tick after it comes back redraws it.
+                        if presentable {
+                            unsafe {
+                                RedrawWindow(Some(hwnd.as_raw()), None, None, RDW_INVALIDATE)
+                                    .ok()
+                                    .log_err();
+                            }
                         }
                     }
                 }
@@ -1825,6 +1840,10 @@ fn handle_gpu_device_lost(
     }
     Ok(())
 }
+
+/// HimekoGit: how often the vsync thread looks for a window to come back while none can be
+/// shown (each look costs a few microseconds; a restore is answered within this).
+const IDLE_TICK: std::time::Duration = std::time::Duration::from_millis(100);
 
 const PLATFORM_WINDOW_CLASS_NAME: PCWSTR = w!("Zed::PlatformWindow");
 
