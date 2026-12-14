@@ -2,8 +2,9 @@
 
 The [`gpui_platform_windows`](https://crates.io/crates/gpui_platform_windows) crate (GPUI's
 Windows platform, published by [Zed](https://github.com/zed-industries/zed) with `gpui`), with the
-changes [HimekoGit](https://github.com/yukanoe/himeko-git) needs. Branch `main` holds the earlier
-fork of `gpui-pre-windows` (the `gpui-pre` snapshot) and stays for older HimekoGit commits.
+changes [HimekoGit](https://github.com/yukanoe/himeko-git) needs. The earlier fork of
+`gpui-pre-windows` (the `gpui-pre` snapshot) is the merge's second parent, kept for older
+HimekoGit commits that pin it.
 The first commit is the crate exactly as published; each later commit is one change, and each
 changed place carries a `HimekoGit:` comment.
 
