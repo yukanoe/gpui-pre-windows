@@ -8,13 +8,11 @@ HimekoGit commits that pin it.
 The import commit is the crate exactly as published; each later commit is one change, and each
 changed place carries a `HimekoGit:` comment.
 
-> [!NOTE]
-> This repository is temporary. It exists for
-> [zed-industries/gpui#191](https://github.com/zed-industries/gpui/issues/191) (a minimized
-> window keeps redrawing on every vsync; first filed as zed-industries/zed#66221). Upstream fixed
-> it in [zed-industries/gpui#358](https://github.com/zed-industries/gpui/pull/358), not yet in a
-> release on crates.io; once one has it, HimekoGit builds with the published crate again and
-> this repository goes.
+HimekoGit is minimized most of the day, so it keeps this fork for as long as upstream's vsync
+thread wakes on every frame while no window can be shown. Upstream's fix for
+[zed-industries/gpui#191](https://github.com/zed-industries/gpui/issues/191) (first filed as
+zed-industries/zed#66221), [zed-industries/gpui#358](https://github.com/zed-industries/gpui/pull/358),
+stops the redraws but not those wakes.
 
 HimekoGit uses it through `[patch.crates-io]`, pinned to a commit:
 
@@ -41,9 +39,10 @@ one, so the UI thread wakes 60 or more times a second and the app never idles at
 
 ## Moving to a newer release
 
-Once a published release has gpui#358, drop the patch in HimekoGit instead. Before that: start a
-branch from the commit that imports the published crate, replace the files with the newer one,
-commit that, and make the changes above again.
+Start a branch from the commit that imports the published crate, replace the files with the newer
+one, commit that, and make the changes above again (once upstream has gpui#358, only the idle
+sleep is left to make). Merge it into `main` keeping the older history as a parent, so that every
+commit HimekoGit has pinned stays reachable.
 
 ## License
 
